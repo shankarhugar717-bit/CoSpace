@@ -20,6 +20,27 @@ btnpencil=document.getElementById("pencil-btn");
 btnclear=document.getElementById("clear-btn");
 let shapes=[];
 let selectedobj=-1;
+
+
+var undo = [];
+var redo = [];
+
+const max =30;
+
+function savestate(){
+    redo.splice(0);
+    if(undo.length >= max) {
+        undo.shift();
+    }
+
+    undo.push({
+        ImageData: ctx.getImageData(0, 0,canvas.width,canvas.height ),
+        shapes: JSON.parse(JSON.stringify(shapes))
+    });
+}
+
+
+
 btnrange.addEventListener("input",function(){
     if(selectedobj!=-1){
         let shape=shapes[selectedobj];
@@ -54,6 +75,7 @@ btnrange.addEventListener("input",function(){
         }
     }
 });
+
 btnsquare.addEventListener("click",function(){
     if(selectedshape=="square"){
         selectedshape="";
@@ -62,6 +84,7 @@ btnsquare.addEventListener("click",function(){
         selectedshape="square";
     }
 });
+
 btncircle.addEventListener("click",function(){
     if(selectedshape=="circle"){
             selectedshape="";
@@ -70,6 +93,7 @@ btncircle.addEventListener("click",function(){
         selectedshape="circle";
         }
 });
+
 btnrect.addEventListener("click",function(){ 
     if(selectedshape=="rectangle"){
             selectedshape="";
@@ -78,6 +102,7 @@ btnrect.addEventListener("click",function(){
         selectedshape="rectangle";
         }
 });
+
 btnline.addEventListener("click",function(){
     if(selectedshape=="line"){
             selectedshape="";
@@ -127,14 +152,16 @@ btnselect.addEventListener("click",function(){
     }
 });
 btnclear.addEventListener("click",function(){
+        savestate();
         shapes=[];
         selectedobj=-1;
         ctx.clearRect(0,0,canvas.width,canvas.height);
-})
+});
 let isdrawing=false;
 let startx,starty;
 
 canvas.addEventListener('mousedown',function(event){
+    savestate();
     if(selectedshape=="rectangle" || selectedshape=="circle"||selectedshape=="line"||selectedshape=="erase"||selectedshape=="triangle"||selectedshape=="select"||selectedshape=="square"||selectedshape=="pencil"){
         let rect=canvas.getBoundingClientRect();
         startx=(event.clientX-rect.left)*(canvas.width/rect.width);
@@ -423,4 +450,39 @@ canvas.addEventListener('mouseup',function(event){
         }
     }
  };
-   
+
+ function undoAction() {
+    if(redo.length >= max) {
+        redo.shift();
+    }
+    if(undo.length > 0) {
+        redo.push({
+            ImageData: ctx.getImageData(0,0, canvas.width,canvas.height),
+            shapes: JSON.parse(JSON.stringify(shapes))
+        });
+
+        var prev = undo.pop();
+        shapes = prev.shapes;
+        ctx.putImageData(prev.ImageData, 0 ,0);
+    }
+}
+
+document.getElementById("undo").addEventListener("click",undoAction);
+
+function redoAction() {
+    if(redo.length > 0) {
+        if(undo.length >= max) {
+            undo.shift();
+        }
+        undo.push({
+            ImageData: ctx.getImageData(0,0, canvas.width, canvas.height),
+            shapes: JSON.parse(JSON.stringify(shapes))
+        });
+
+        var next = redo.pop();
+        shapes = next.shapes;
+        ctx.putImageData(next.ImageData, 0, 0);
+    }
+}
+
+document.getElementById("redo").addEventListener("click",redoAction);
